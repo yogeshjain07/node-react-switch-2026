@@ -1,11 +1,21 @@
 import express, { Request, Response } from "express";
 import { request } from "node:http";
+import { z } from "zod";
+import "dotenv/config";
+
 
 const app = express();
 app.use(express.json());
+
 app.use((req: Request, res: Response, next) => {
   console.log(`${req.method} ${req.url}`);
   next();
+});
+
+
+const userSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Invalid email"),
 });
 
 interface User {
@@ -40,11 +50,12 @@ app.get("/users/:id",(req: Request, res: Response) => {
 
 
 app.post("/users", (req: Request, res: Response) => {
-  const { name, email } = req.body;
-  if (!name || !email) {
-    res.status(400).json({ error: "Name and email are required" });
+  const result = userSchema.safeParse(req.body);
+  if (!result.success) {
+    res.status(400).json({ error: result.error.issues[0].message });
     return;
   }
+  const { name, email } = result.data;
   const newUser: User = {
     id: users.length + 1,
     name,
@@ -72,16 +83,18 @@ app.put("/users/:id",(req: Request,res: Response)=>{
     res.status(404).json({ error: "User not found" });
     return;
   }
-  const { name, email } = req.body;
-  if (!name || !email) {
-    res.status(400).json({ error: "Name and email are required" });
+  const result = userSchema.safeParse(req.body);
+  if (!result.success) {
+    res.status(400).json({ error: result.error.issues[0].message });
     return;
   }
+  const { name, email } = result.data;
   user.name = name; 
   user.email = email;
   res.json(user);
 });
 
-app.listen(3000, () => {
-  console.log("Server running on http://localhost:3000");
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
 });
