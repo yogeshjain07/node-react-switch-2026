@@ -1,7 +1,12 @@
 import express, { Request, Response } from "express";
+import { request } from "node:http";
 
 const app = express();
 app.use(express.json());
+app.use((req: Request, res: Response, next) => {
+  console.log(`${req.method} ${req.url}`);
+  next();
+});
 
 interface User {
   id: number;
@@ -59,6 +64,23 @@ app.delete("/users/:id", (req: Request, res: Response) => {
   users.splice(index, 1);
   res.status(200).json({ message: "User deleted successfully" });
 }); 
+app.put("/users/:id",(req: Request,res: Response)=>{
+  const id = Number(req.params.id);
+  const user = users.find((u) => u.id === id);
+
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+  const { name, email } = req.body;
+  if (!name || !email) {
+    res.status(400).json({ error: "Name and email are required" });
+    return;
+  }
+  user.name = name; 
+  user.email = email;
+  res.json(user);
+});
 
 app.listen(3000, () => {
   console.log("Server running on http://localhost:3000");
